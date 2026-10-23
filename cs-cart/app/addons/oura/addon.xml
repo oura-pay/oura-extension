@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<addon scheme="3.0">
+    <id>oura</id>
+    <version>0.1.0</version>
+    <priority>1000</priority>
+    <position>100</position>
+    <status>active</status>
+    <name>Oura Payments</name>
+    <description>Accept eSewa, Khalti, IME Pay, ConnectIPS, FonePay and cards via Oura.</description>
+    <settings>
+        <sections>
+            <section id="general">
+                <items/>
+            </section>
+        </sections>
+    </settings>
+    <queries>
+        <item for="install">
+            CREATE TABLE IF NOT EXISTS `?:oura_payments` (
+                `payment_id` varchar(64) NOT NULL,
+                `order_id` int(11) unsigned NOT NULL,
+                PRIMARY KEY (`payment_id`),
+                KEY `order_id` (`order_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+        </item>
+        <item for="uninstall">DROP TABLE IF EXISTS `?:oura_payments`;</item>
+    </queries>
+</addon>

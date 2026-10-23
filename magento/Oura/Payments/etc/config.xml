@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <payment>
+            <oura>
+                <active>0</active>
+                <model>Oura\Payments\Model\Oura</model>
+                <title>Oura</title>
+                <api_base/>
+                <secret_key/>
+                <webhook_secret/>
+                <methods>esewa,khalti,ime,connectips,fonepay</methods>
+                <order_status>pending_payment</order_status>
+                <allowspecific>0</allowspecific>
+                <payment_action>initialize</payment_action>
+            </oura>
+        </payment>
+    </default>
+</config>
