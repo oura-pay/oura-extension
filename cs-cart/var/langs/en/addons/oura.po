@@ -10,5 +10,5 @@ msgid "Oura Payments"
 msgstr "Oura Payments"
 
 msgctxt "Addons::description::oura"
-msgid "Accept eSewa, Khalti, IME Pay, ConnectIPS, FonePay and cards via Oura."
-msgstr "Accept eSewa, Khalti, IME Pay, ConnectIPS, FonePay and cards via Oura."
+msgid "Accept eSewa, Khalti, Fonepay, connectIPS, mobile banking and cards via Oura."
+msgstr "Accept eSewa, Khalti, Fonepay, connectIPS, mobile banking and cards via Oura."

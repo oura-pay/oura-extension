@@ -6,7 +6,7 @@
     <position>100</position>
     <status>active</status>
     <name>Oura Payments</name>
-    <description>Accept eSewa, Khalti, IME Pay, ConnectIPS, FonePay and cards via Oura.</description>
+    <description>Accept eSewa, Khalti, Fonepay, connectIPS, mobile banking and cards via Oura.</description>
     <settings>
         <sections>
             <section id="general">

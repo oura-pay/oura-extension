@@ -15,13 +15,17 @@ Content-Type: application/json
 {
   "amount": 100000,                  // paisa (= NPR 1000.00)
   "currency": "NPR",
-  "methods": ["esewa","khalti","ime","connectips","fonepay"],
+  "methods": ["esewa","khalti","fonepay"],
   "reference": "order-1234",         // your order id (<=128 chars)
   "description": "Order #1234",       // optional (<=500 chars)
   "return_url": "https://connector.example/return",  // where the BROWSER comes back
   "metadata": { "anything": "you need on confirmation" }
 }
 ```
+
+`methods` takes the rails only: `esewa`, `khalti` and `fonepay`. Khalti's page also offers connectIPS,
+mobile banking and cards, so there is no separate value for them. Only list rails the merchant has live
+(their own keys, or Khalti through Oura); other values are rejected with a 400.
 
 Response `201`:
 

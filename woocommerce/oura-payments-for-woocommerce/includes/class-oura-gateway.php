@@ -8,7 +8,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
     public function __construct() {
         $this->id                 = 'oura';
         $this->method_title       = 'Oura';
-        $this->method_description = 'Accept payments via Oura — eSewa, Khalti, IME Pay, ConnectIPS, FonePay and international cards.';
+        $this->method_description = 'Accept payments via Oura — eSewa, Khalti and Fonepay, plus connectIPS, mobile banking and cards through Khalti.';
         $this->has_fields         = false;
         $this->supports           = ['products'];
 
@@ -17,7 +17,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
 
         $this->enabled     = $this->get_option('enabled');
         $this->title       = $this->get_option('title', 'Oura');
-        $this->description = $this->get_option('description', 'Pay with eSewa, Khalti, IME Pay, ConnectIPS, FonePay or card.');
+        $this->description = $this->get_option('description', 'Pay with eSewa, Khalti, Fonepay, connectIPS, mobile banking or card.');
 
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, [$this, 'process_admin_options']);
         // Public callback endpoints: /?wc-api=oura_return  and  /?wc-api=oura_webhook
@@ -43,7 +43,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
             'description' => [
                 'title'   => 'Description',
                 'type'    => 'textarea',
-                'default' => 'Pay with eSewa, Khalti, IME Pay, ConnectIPS, FonePay or card.',
+                'default' => 'Pay with eSewa, Khalti, Fonepay, connectIPS, mobile banking or card.',
             ],
             'api_base' => [
                 'title'       => 'Oura API base URL',
@@ -67,7 +67,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
                 'title'       => 'Payment methods',
                 'type'        => 'text',
                 'description' => 'Comma-separated Oura methods to offer.',
-                'default'     => 'esewa,khalti,ime,connectips,fonepay',
+                'default'     => 'esewa,khalti,fonepay',
             ],
         ];
     }
@@ -105,7 +105,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
         }
 
         $amount  = (int) round((float) $order->get_total() * 100); // paisa
-        $methods = array_filter(array_map('trim', explode(',', (string) $this->get_option('methods', 'esewa,khalti,ime,connectips,fonepay'))));
+        $methods = array_filter(array_map('trim', explode(',', (string) $this->get_option('methods', 'esewa,khalti,fonepay'))));
 
         $return_url = add_query_arg('order_id', $order->get_id(), WC()->api_request_url('oura_return'));
 

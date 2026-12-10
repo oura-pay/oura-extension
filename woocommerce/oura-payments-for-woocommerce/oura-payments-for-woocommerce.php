@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Oura Payments for WooCommerce
- * Description: Accept eSewa, Khalti, IME Pay, ConnectIPS, FonePay and international cards via Oura — Nepal's unified payment gateway.
+ * Description: Accept eSewa, Khalti and Fonepay, plus connectIPS, mobile banking and cards through Khalti, via Oura — Nepal's unified payment gateway.
  * Version:     0.1.0
  * Author:      Oura
  * License:     GPL-2.0-or-later

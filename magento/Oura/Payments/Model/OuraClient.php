@@ -48,7 +48,7 @@ class OuraClient
     {
         $raw = $this->cfg('methods');
         $methods = array_filter(array_map('trim', explode(',', $raw)));
-        return $methods ?: ['esewa', 'khalti', 'ime', 'connectips', 'fonepay'];
+        return $methods ?: ['esewa', 'khalti', 'fonepay'];
     }
 
     private function secretKey()

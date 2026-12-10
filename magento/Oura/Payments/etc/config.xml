@@ -9,7 +9,7 @@
                 <api_base/>
                 <secret_key/>
                 <webhook_secret/>
-                <methods>esewa,khalti,ime,connectips,fonepay</methods>
+                <methods>esewa,khalti,fonepay</methods>
                 <order_status>pending_payment</order_status>
                 <allowspecific>0</allowspecific>
                 <payment_action>initialize</payment_action>
