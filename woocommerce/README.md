@@ -11,7 +11,7 @@ a merchant installs and configures it. Implements the [shared Oura contract](../
    - **API base URL** — e.g. `https://api.oura.example`
    - **Secret API key** — Oura secret key (test or live)
    - **Webhook secret** — Oura Dashboard → Webhooks
-   - **Methods** — `esewa,khalti,ime,connectips,fonepay`
+   - **Methods** — `esewa,khalti,fonepay`
 4. In the **Oura Dashboard**, set the webhook endpoint to:
    `https://your-store.com/?wc-api=oura_webhook`
 

@@ -26,7 +26,7 @@ class ControllerExtensionPaymentOura extends Controller
             $data[$f] = isset($this->request->post[$f]) ? $this->request->post[$f] : $this->config->get($f);
         }
         if (!$data['payment_oura_methods']) {
-            $data['payment_oura_methods'] = 'esewa,khalti,ime,connectips,fonepay';
+            $data['payment_oura_methods'] = 'esewa,khalti,fonepay';
         }
 
         $this->load->model('localisation/order_status');

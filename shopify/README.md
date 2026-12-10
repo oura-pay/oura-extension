@@ -1,6 +1,6 @@
 # Oura Payments App for Shopify
 
-Adds **Oura** (eSewa, Khalti, IME Pay, ConnectIPS, FonePay) as a payment method in Shopify
+Adds **Oura** (eSewa, Khalti, Fonepay, and connectIPS, mobile banking and cards through Khalti) as a payment method in Shopify
 checkout, using Shopify's **Payments App** offsite flow. The shopper is redirected to Oura's
 hosted checkout and back; the order is marked paid only after a **server-side signature check**.
 

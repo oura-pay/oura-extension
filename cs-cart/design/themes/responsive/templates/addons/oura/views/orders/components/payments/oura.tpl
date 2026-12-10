@@ -20,6 +20,6 @@
 <div class="control-group">
     <label class="control-label" for="oura_methods">Methods (csv):</label>
     <div class="controls">
-        <input type="text" id="oura_methods" name="payment_data[processor_params][methods]" value="{if $processor_params.methods}{$processor_params.methods}{else}esewa,khalti,ime,connectips,fonepay{/if}" />
+        <input type="text" id="oura_methods" name="payment_data[processor_params][methods]" value="{if $processor_params.methods}{$processor_params.methods}{else}esewa,khalti,fonepay{/if}" />
     </div>
 </div>

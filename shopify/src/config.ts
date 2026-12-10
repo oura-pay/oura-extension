@@ -15,7 +15,7 @@ const schema = z.object({
   OURA_WEBHOOK_SECRET: z.string().min(1),
   OURA_METHODS: z
     .string()
-    .default('esewa,khalti,ime,connectips,fonepay')
+    .default('esewa,khalti,fonepay')
     .transform((s) => s.split(',').map((m) => m.trim()).filter(Boolean)),
   OURA_CURRENCY: z.string().default('NPR'),
 

@@ -68,7 +68,7 @@ export async function createPayment(
     body: JSON.stringify({
       amount: input.amount,
       currency: 'NPR',
-      methods: ['esewa', 'khalti', 'ime', 'connectips', 'fonepay'],
+      methods: ['esewa', 'khalti', 'fonepay'],
       reference: input.reference,
       description: input.description,
       return_url: input.returnUrl,

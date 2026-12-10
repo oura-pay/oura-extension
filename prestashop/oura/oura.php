@@ -26,7 +26,7 @@ class Oura extends PaymentModule
         parent::__construct();
 
         $this->displayName = $this->l('Oura');
-        $this->description = $this->l('Accept eSewa, Khalti, IME Pay, ConnectIPS, FonePay and cards via Oura.');
+        $this->description = $this->l('Accept eSewa, Khalti, Fonepay, connectIPS, mobile banking and cards via Oura.');
     }
 
     public function install()
@@ -68,7 +68,7 @@ class Oura extends PaymentModule
     {
         $raw = Configuration::get('OURA_METHODS');
         if (!$raw) {
-            $raw = 'esewa,khalti,ime,connectips,fonepay';
+            $raw = 'esewa,khalti,fonepay';
         }
         return array_filter(array_map('trim', explode(',', $raw)));
     }
@@ -112,7 +112,7 @@ class Oura extends PaymentModule
             'OURA_API_BASE' => Configuration::get('OURA_API_BASE'),
             'OURA_SECRET_KEY' => Configuration::get('OURA_SECRET_KEY'),
             'OURA_WEBHOOK_SECRET' => Configuration::get('OURA_WEBHOOK_SECRET'),
-            'OURA_METHODS' => Configuration::get('OURA_METHODS') ?: 'esewa,khalti,ime,connectips,fonepay',
+            'OURA_METHODS' => Configuration::get('OURA_METHODS') ?: 'esewa,khalti,fonepay',
         );
         return $helper->generateForm(array($fields_form));
     }
@@ -135,7 +135,7 @@ class Oura extends PaymentModule
         $option = new \PrestaShop\PrestaShop\Core\Payment\PaymentOption();
         $option->setCallToActionText($this->l('Pay with Oura'))
             ->setAction($this->context->link->getModuleLink($this->name, 'redirect', array(), true))
-            ->setAdditionalInformation($this->l('eSewa, Khalti, IME Pay, ConnectIPS, FonePay, cards'));
+            ->setAdditionalInformation($this->l('eSewa, Khalti, Fonepay, connectIPS, mobile banking, cards'));
 
         return array($option);
     }

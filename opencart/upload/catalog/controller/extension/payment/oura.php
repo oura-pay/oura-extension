@@ -37,7 +37,7 @@ class ControllerExtensionPaymentOura extends Controller
         $amount = (int) round((float) $order['total'] * 100); // NPR paisa
         $methods = array_filter(array_map('trim', explode(',', (string) $this->config->get('payment_oura_methods'))));
         if (!$methods) {
-            $methods = array('esewa', 'khalti', 'ime', 'connectips', 'fonepay');
+            $methods = array('esewa', 'khalti', 'fonepay');
         }
 
         try {
