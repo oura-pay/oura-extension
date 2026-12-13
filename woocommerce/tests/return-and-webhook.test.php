@@ -35,6 +35,9 @@ class WC_Order {
 
 function add_action() {}
 function wp_unslash($v) { return $v; }
+function __($s) { return $s; }
+function esc_html__($s) { return $s; }
+function sanitize_text_field($s) { return trim($s); }
 function absint($v) { return abs((int) $v); }
 function wp_die($msg) { throw new Halt('die: ' . $msg); }
 function wp_safe_redirect($url) { throw new Halt('redirect: ' . $url); } // the handler exits right after
@@ -49,8 +52,8 @@ function wc_get_orders($args) {
     return [];
 }
 
-require __DIR__ . '/../oura-payments-for-woocommerce/includes/class-oura-api.php';
-require __DIR__ . '/../oura-payments-for-woocommerce/includes/class-oura-gateway.php';
+require __DIR__ . '/../ourapayment-for-woocommerce/includes/class-oura-api.php';
+require __DIR__ . '/../ourapayment-for-woocommerce/includes/class-oura-gateway.php';
 
 function signed_return(array $p): array {
     $p['timestamp'] = (string) time();
@@ -86,13 +89,13 @@ check('an amount that does not match the order total is put on hold', !$GLOBALS[
 $GLOBALS['orders'][4] = new WC_Order(4, '20.00', 'pay_four');
 $t = signed_return(['payment_id' => 'pay_four', 'status' => 'failed', 'amount' => '2000', 'currency' => 'NPR', 'method' => 'esewa', 'reference' => '4']);
 $t['status'] = 'succeeded';
-check('a tampered status is rejected', strpos(run_return($t), 'die: Invalid Oura signature') === 0 && !$GLOBALS['orders'][4]->paid);
+check('a tampered status is rejected', strpos(run_return($t), 'die: Invalid OuraPayment signature') === 0 && !$GLOBALS['orders'][4]->paid);
 
 // A non-string signature is a clean rejection, not a fatal error.
 $t = signed_return(['payment_id' => 'pay_four', 'status' => 'succeeded', 'amount' => '2000', 'currency' => 'NPR', 'method' => 'esewa', 'reference' => '4']);
 $t['signature'] = ['x'];
 $r = null; try { $r = run_return($t); } catch (Throwable $e) { $r = 'fatal: ' . get_class($e); }
-check('an array signature is rejected cleanly', strpos((string) $r, 'die: Invalid Oura signature') === 0);
+check('an array signature is rejected cleanly', strpos((string) $r, 'die: Invalid OuraPayment signature') === 0);
 
 // Webhooks: during a secret rotation Oura sends one v1 per secret; any match is valid.
 $api = new Oura_API('https://api.ourapayment.com', 'sk_test_x', 'whsec_test');

@@ -7,8 +7,8 @@ class Oura_Gateway extends WC_Payment_Gateway {
 
     public function __construct() {
         $this->id                 = 'oura';
-        $this->method_title       = 'Oura';
-        $this->method_description = 'Accept payments via Oura — eSewa, Khalti and Fonepay, plus connectIPS, mobile banking and cards through Khalti.';
+        $this->method_title       = 'OuraPayment';
+        $this->method_description = __('Accept eSewa, Khalti and Fonepay, plus connectIPS, mobile banking and cards through Khalti.', 'ourapayment-for-woocommerce');
         $this->has_fields         = false;
         $this->supports           = ['products'];
 
@@ -16,8 +16,8 @@ class Oura_Gateway extends WC_Payment_Gateway {
         $this->init_settings();
 
         $this->enabled     = $this->get_option('enabled');
-        $this->title       = $this->get_option('title', 'Oura');
-        $this->description = $this->get_option('description', 'Pay with eSewa, Khalti, Fonepay, connectIPS, mobile banking or card.');
+        $this->title       = $this->get_option('title', __('eSewa, Khalti or Fonepay', 'ourapayment-for-woocommerce'));
+        $this->description = $this->get_option('description', __('Pay with eSewa, Khalti, Fonepay, connectIPS, mobile banking or card.', 'ourapayment-for-woocommerce'));
 
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, [$this, 'process_admin_options']);
         // Public callback endpoints: /?wc-api=oura_return  and  /?wc-api=oura_webhook
@@ -28,45 +28,45 @@ class Oura_Gateway extends WC_Payment_Gateway {
     public function init_form_fields() {
         $this->form_fields = [
             'enabled' => [
-                'title'   => 'Enable/Disable',
+                'title'   => __('Enable/Disable', 'ourapayment-for-woocommerce'),
                 'type'    => 'checkbox',
-                'label'   => 'Enable Oura',
+                'label'   => __('Enable OuraPayment', 'ourapayment-for-woocommerce'),
                 'default' => 'no',
             ],
             'title' => [
-                'title'       => 'Title',
+                'title'       => __('Title', 'ourapayment-for-woocommerce'),
                 'type'        => 'text',
-                'description' => 'Payment method name shown at checkout.',
-                'default'     => 'Oura',
+                'description' => __('Payment method name shown at checkout.', 'ourapayment-for-woocommerce'),
+                'default'     => __('eSewa, Khalti or Fonepay', 'ourapayment-for-woocommerce'),
                 'desc_tip'    => true,
             ],
             'description' => [
-                'title'   => 'Description',
+                'title'   => __('Description', 'ourapayment-for-woocommerce'),
                 'type'    => 'textarea',
-                'default' => 'Pay with eSewa, Khalti, Fonepay, connectIPS, mobile banking or card.',
+                'default' => __('Pay with eSewa, Khalti, Fonepay, connectIPS, mobile banking or card.', 'ourapayment-for-woocommerce'),
             ],
             'api_base' => [
-                'title'       => 'Oura API base URL',
+                'title'       => __('API base URL', 'ourapayment-for-woocommerce'),
                 'type'        => 'text',
-                'description' => 'e.g. https://api.oura.example (no trailing slash, no /v1).',
-                'default'     => '',
+                'description' => __('Leave as is unless OuraPayment support asks you to change it.', 'ourapayment-for-woocommerce'),
+                'default'     => 'https://api.ourapayment.com',
             ],
             'secret_key' => [
-                'title'       => 'Secret API key',
+                'title'       => __('Secret API key', 'ourapayment-for-woocommerce'),
                 'type'        => 'password',
-                'description' => 'Oura secret key (test or live). Stored server-side only.',
+                'description' => __('Your sk_test_… or sk_live_… key from the OuraPayment dashboard. Stored on your server only.', 'ourapayment-for-woocommerce'),
                 'default'     => '',
             ],
             'webhook_secret' => [
-                'title'       => 'Webhook secret',
+                'title'       => __('Webhook secret', 'ourapayment-for-woocommerce'),
                 'type'        => 'password',
-                'description' => 'From Oura Dashboard → Webhooks. Used to verify webhook + return signatures.',
+                'description' => __('From the OuraPayment dashboard, Webhooks. Used to check that payment confirmations come from OuraPayment.', 'ourapayment-for-woocommerce'),
                 'default'     => '',
             ],
             'methods' => [
-                'title'       => 'Payment methods',
+                'title'       => __('Payment methods', 'ourapayment-for-woocommerce'),
                 'type'        => 'text',
-                'description' => 'Comma-separated Oura methods to offer.',
+                'description' => __('Comma-separated: esewa, khalti, fonepay. Checkout shows only the ones your account can take.', 'ourapayment-for-woocommerce'),
                 'default'     => 'esewa,khalti,fonepay',
             ],
         ];
@@ -100,7 +100,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
             return ['result' => 'failure'];
         }
         if ($order->get_currency() !== 'NPR') {
-            wc_add_notice('Oura only supports NPR.', 'error');
+            wc_add_notice(__('OuraPayment only takes payments in NPR.', 'ourapayment-for-woocommerce'), 'error');
             return ['result' => 'failure'];
         }
 
@@ -109,25 +109,58 @@ class Oura_Gateway extends WC_Payment_Gateway {
 
         $return_url = WC()->api_request_url('oura_return');
 
+        // A buyer may come back to pay the same order again. Send them to the open payment if it is
+        // still for this amount; otherwise close it and start a new one (a payment key lasts 24h, so
+        // reusing the old key would return the failed or expired payment).
+        $attempt = (int) $order->get_meta('_oura_attempt');
+        $prev_id = (string) $order->get_meta('_oura_payment_id');
+        if ($prev_id !== '') {
+            try {
+                $prev   = $this->api()->get_payment($prev_id);
+                $status = isset($prev['status']) ? (string) $prev['status'] : '';
+                if (in_array($status, ['processing', 'succeeded'], true)) {
+                    wc_add_notice(__('A payment for this order is already being processed. Check your order before paying again.', 'ourapayment-for-woocommerce'), 'error');
+                    return ['result' => 'failure'];
+                }
+                $open = in_array($status, ['created', 'pending'], true);
+                $url  = (string) $order->get_meta('_oura_checkout_url');
+                if ($open && (int) $prev['amount'] === $amount && $url !== '') {
+                    return ['result' => 'success', 'redirect' => $url];
+                }
+                if ($open) {
+                    $this->api()->cancel_payment($prev_id);
+                }
+            } catch (Exception $e) {
+                /* translators: %s: error message */
+                wc_add_notice(sprintf(__('Payment error: %s', 'ourapayment-for-woocommerce'), $e->getMessage()), 'error');
+                return ['result' => 'failure'];
+            }
+            $attempt++;
+        }
+
         try {
             $payment = $this->api()->create_payment([
                 'amount'          => $amount,
                 'methods'         => $methods,
                 'reference'       => (string) $order->get_id(),
-                'description'     => 'Order #' . $order->get_order_number(),
+                /* translators: %s: order number */
+                'description'     => sprintf(__('Order #%s', 'ourapayment-for-woocommerce'), $order->get_order_number()),
                 'return_url'      => $return_url,
                 'metadata'        => ['order_id' => $order->get_id(), 'order_key' => $order->get_order_key()],
-                // Stable per order: exactly one Oura payment intent per order.
-                'idempotency_key' => 'wc_' . $order->get_id() . '_' . $order->get_order_key(),
+                // Stable per order and attempt: a double click never makes two payments.
+                'idempotency_key' => 'wc_' . $order->get_id() . '_' . $order->get_order_key() . ($attempt > 0 ? '_' . $attempt : ''),
             ]);
         } catch (Exception $e) {
-            wc_add_notice('Payment error: ' . $e->getMessage(), 'error');
-            $order->add_order_note('Oura: failed to create payment — ' . $e->getMessage());
+            /* translators: %s: error message */
+            wc_add_notice(sprintf(__('Payment error: %s', 'ourapayment-for-woocommerce'), $e->getMessage()), 'error');
+            $order->add_order_note('OuraPayment: failed to create payment: ' . $e->getMessage());
             return ['result' => 'failure'];
         }
 
         $order->update_meta_data('_oura_payment_id', $payment['id']);
-        $order->update_status('pending', 'Awaiting Oura payment.');
+        $order->update_meta_data('_oura_checkout_url', $payment['checkout_url']);
+        $order->update_meta_data('_oura_attempt', $attempt);
+        $order->update_status('pending', __('Awaiting OuraPayment payment.', 'ourapayment-for-woocommerce'));
         $order->save();
 
         return ['result' => 'success', 'redirect' => $payment['checkout_url']];
@@ -137,13 +170,13 @@ class Oura_Gateway extends WC_Payment_Gateway {
     public function handle_return() {
         $q = wp_unslash($_GET); // phpcs:ignore WordPress.Security.NonceVerification
         if (!$this->api()->verify_return($q)) {
-            wp_die('Invalid Oura signature', 'Oura', ['response' => 400]);
+            wp_die(esc_html__('Invalid OuraPayment signature', 'ourapayment-for-woocommerce'), 'OuraPayment', ['response' => 400]);
         }
         // Only signed fields choose the order: the payment ID is stored on the order it was created
         // for. Anything else in the URL (an order ID) could be swapped by the buyer.
         $order = $this->find_order_by_payment_id((string) $q['payment_id']);
         if (!$order) {
-            wp_die('Order not found', 'Oura', ['response' => 404]);
+            wp_die(esc_html__('Order not found', 'ourapayment-for-woocommerce'), 'OuraPayment', ['response' => 404]);
         }
 
         $this->finalize_order($order, (string) $q['status'], (int) $q['amount']);
@@ -151,7 +184,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
         if ($q['status'] === 'succeeded') {
             wp_safe_redirect($this->get_return_url($order));
         } else {
-            wc_add_notice('Your payment was not completed. Please try again.', 'error');
+            wc_add_notice(__('Your payment was not completed. Please try again.', 'ourapayment-for-woocommerce'), 'error');
             wp_safe_redirect(wc_get_checkout_url());
         }
         exit;
@@ -160,7 +193,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
     /** Authoritative server-to-server confirmation from Oura. */
     public function handle_webhook() {
         $raw    = file_get_contents('php://input');
-        $header = isset($_SERVER['HTTP_X_OURA_SIGNATURE']) ? $_SERVER['HTTP_X_OURA_SIGNATURE'] : '';
+        $header = isset($_SERVER['HTTP_X_OURA_SIGNATURE']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_X_OURA_SIGNATURE'])) : '';
         if (!$this->api()->verify_webhook((string) $raw, (string) $header)) {
             status_header(401);
             exit;
@@ -203,12 +236,14 @@ class Oura_Gateway extends WC_Payment_Gateway {
         }
         $expected = (int) round((float) $order->get_total() * 100); // paisa
         if ($status === 'succeeded' && $amount !== $expected) {
-            $order->update_status('on-hold', 'Oura: paid amount (' . $amount . ' paisa) does not match the order total (' . $expected . ' paisa). Check before fulfilling.');
+            /* translators: 1: paid amount in paisa, 2: order total in paisa */
+            $order->update_status('on-hold', sprintf(__('OuraPayment: the paid amount (%1$d paisa) does not match the order total (%2$d paisa). Check before fulfilling.', 'ourapayment-for-woocommerce'), $amount, $expected));
         } elseif ($status === 'succeeded') {
             $order->payment_complete((string) $order->get_meta('_oura_payment_id'));
-            $order->add_order_note('Oura payment succeeded.');
+            $order->add_order_note(__('OuraPayment payment succeeded.', 'ourapayment-for-woocommerce'));
         } else {
-            $order->update_status('failed', 'Oura payment ' . $status . '.');
+            /* translators: %s: payment status, e.g. failed or expired */
+            $order->update_status('failed', sprintf(__('OuraPayment payment %s.', 'ourapayment-for-woocommerce'), $status));
         }
     }
 }
