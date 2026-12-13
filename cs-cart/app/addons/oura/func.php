@@ -19,26 +19,47 @@ function fn_oura_order_is_paid($order_info)
     return !in_array($order_info['status'], array('N', 'O', 'I'), true);
 }
 
+/** A payment pays an order only for its exact total (in paisa). */
+function fn_oura_amount_matches($order_info, $amount)
+{
+    return (int) $amount === (int) round($order_info['total'] * 100);
+}
+
 function fn_oura_verify_webhook($raw_body, $header, $secret, $tolerance = 300)
 {
     if ($header === '') {
         return false;
     }
-    $parts = array();
+    // While Oura rotates its signing secret the header carries one v1 per secret: any match is valid.
+    $t = 0;
+    $v1 = array();
     foreach (explode(',', $header) as $kv) {
-        $pair = array_pad(explode('=', $kv, 2), 2, '');
-        $parts[$pair[0]] = $pair[1];
+        $pair = array_pad(explode('=', trim($kv), 2), 2, '');
+        if ($pair[0] === 't') {
+            $t = (int) $pair[1];
+        } elseif ($pair[0] === 'v1') {
+            $v1[] = $pair[1];
+        }
     }
-    $t = isset($parts['t']) ? (int) $parts['t'] : 0;
     if ($t <= 0 || abs(time() - $t) > $tolerance) {
         return false;
     }
     $expected = hash_hmac('sha256', $t . '.' . $raw_body, $secret);
-    return hash_equals($expected, isset($parts['v1']) ? $parts['v1'] : '');
+    foreach ($v1 as $sig) {
+        if (hash_equals($expected, $sig)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function fn_oura_verify_return($q, $secret, $tolerance = 600)
 {
+    foreach (array('payment_id', 'status', 'amount', 'currency', 'method', 'reference', 'timestamp', 'signature') as $k) {
+        if (isset($q[$k]) && !is_string($q[$k])) {
+            return false; // e.g. ?status[]=… — never a valid return
+        }
+    }
     $t = isset($q['timestamp']) ? (int) $q['timestamp'] : 0;
     if ($t <= 0 || abs(time() - $t) > $tolerance) {
         return false;
