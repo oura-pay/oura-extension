@@ -2,7 +2,7 @@
 <div class="control-group">
     <label class="control-label" for="oura_api_base">API base URL:</label>
     <div class="controls">
-        <input type="text" id="oura_api_base" name="payment_data[processor_params][api_base]" value="{$processor_params.api_base}" placeholder="https://api.oura.example" />
+        <input type="text" id="oura_api_base" name="payment_data[processor_params][api_base]" value="{$processor_params.api_base|default:"https://api.ourapayment.com"}" placeholder="https://api.ourapayment.com" />
     </div>
 </div>
 <div class="control-group">
