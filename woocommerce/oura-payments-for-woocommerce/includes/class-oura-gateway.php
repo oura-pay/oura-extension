@@ -107,7 +107,7 @@ class Oura_Gateway extends WC_Payment_Gateway {
         $amount  = (int) round((float) $order->get_total() * 100); // paisa
         $methods = array_filter(array_map('trim', explode(',', (string) $this->get_option('methods', 'esewa,khalti,fonepay'))));
 
-        $return_url = add_query_arg('order_id', $order->get_id(), WC()->api_request_url('oura_return'));
+        $return_url = WC()->api_request_url('oura_return');
 
         try {
             $payment = $this->api()->create_payment([
@@ -139,12 +139,14 @@ class Oura_Gateway extends WC_Payment_Gateway {
         if (!$this->api()->verify_return($q)) {
             wp_die('Invalid Oura signature', 'Oura', ['response' => 400]);
         }
-        $order = wc_get_order(absint(isset($q['order_id']) ? $q['order_id'] : (isset($q['reference']) ? $q['reference'] : 0)));
+        // Only signed fields choose the order: the payment ID is stored on the order it was created
+        // for. Anything else in the URL (an order ID) could be swapped by the buyer.
+        $order = $this->find_order_by_payment_id((string) $q['payment_id']);
         if (!$order) {
             wp_die('Order not found', 'Oura', ['response' => 404]);
         }
 
-        $this->finalize_order($order, (string) $q['status']);
+        $this->finalize_order($order, (string) $q['status'], (int) $q['amount']);
 
         if ($q['status'] === 'succeeded') {
             wp_safe_redirect($this->get_return_url($order));
@@ -171,9 +173,9 @@ class Oura_Gateway extends WC_Payment_Gateway {
         $order = $this->find_order_by_payment_id((string) $payment_id);
         if ($order) {
             if ($type === 'payment.succeeded') {
-                $this->finalize_order($order, 'succeeded');
+                $this->finalize_order($order, 'succeeded', isset($event['data']['amount']) ? (int) $event['data']['amount'] : -1);
             } elseif ($type === 'payment.failed' || $type === 'payment.expired') {
-                $this->finalize_order($order, $type === 'payment.expired' ? 'expired' : 'failed');
+                $this->finalize_order($order, $type === 'payment.expired' ? 'expired' : 'failed', 0);
             }
         }
 
@@ -195,11 +197,14 @@ class Oura_Gateway extends WC_Payment_Gateway {
     }
 
     /** Idempotent: completing an already-paid order is a no-op. */
-    private function finalize_order(WC_Order $order, string $status) {
+    private function finalize_order(WC_Order $order, string $status, int $amount) {
         if ($order->is_paid()) {
             return;
         }
-        if ($status === 'succeeded') {
+        $expected = (int) round((float) $order->get_total() * 100); // paisa
+        if ($status === 'succeeded' && $amount !== $expected) {
+            $order->update_status('on-hold', 'Oura: paid amount (' . $amount . ' paisa) does not match the order total (' . $expected . ' paisa). Check before fulfilling.');
+        } elseif ($status === 'succeeded') {
             $order->payment_complete((string) $order->get_meta('_oura_payment_id'));
             $order->add_order_note('Oura payment succeeded.');
         } else {

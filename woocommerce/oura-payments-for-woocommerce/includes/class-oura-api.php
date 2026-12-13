@@ -68,21 +68,36 @@ class Oura_API {
         if ($header === '') {
             return false;
         }
-        $parts = [];
+        // While Oura rotates its signing secret the header carries one v1 per secret: any match is valid.
+        $t  = 0;
+        $v1 = [];
         foreach (explode(',', $header) as $kv) {
-            $pair          = array_pad(explode('=', $kv, 2), 2, '');
-            $parts[$pair[0]] = $pair[1];
+            $pair = array_pad(explode('=', trim($kv), 2), 2, '');
+            if ($pair[0] === 't') {
+                $t = (int) $pair[1];
+            } elseif ($pair[0] === 'v1') {
+                $v1[] = $pair[1];
+            }
         }
-        $t = isset($parts['t']) ? (int) $parts['t'] : 0;
         if ($t <= 0 || abs(time() - $t) > $tolerance) {
             return false;
         }
         $expected = hash_hmac('sha256', $t . '.' . $raw_body, $this->webhook_secret);
-        return hash_equals($expected, isset($parts['v1']) ? $parts['v1'] : '');
+        foreach ($v1 as $sig) {
+            if (hash_equals($expected, $sig)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Verify Oura's signed return-URL query params. */
     public function verify_return(array $q, int $tolerance = 600): bool {
+        foreach (['payment_id', 'status', 'amount', 'currency', 'method', 'reference', 'timestamp', 'signature'] as $k) {
+            if (isset($q[$k]) && !is_string($q[$k])) {
+                return false; // e.g. ?status[]=… — never a valid return
+            }
+        }
         $t = isset($q['timestamp']) ? (int) $q['timestamp'] : 0;
         if ($t <= 0 || abs(time() - $t) > $tolerance) {
             return false;
