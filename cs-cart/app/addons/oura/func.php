@@ -102,7 +102,9 @@ function fn_oura_create_payment($params, $body)
     ));
     $raw = curl_exec($ch);
     $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
+    if (PHP_VERSION_ID < 80000) {
+        curl_close($ch); // a no-op since PHP 8, deprecated in 8.5
+    }
     $json = json_decode($raw, true);
     if ($code !== 201 || !is_array($json) || empty($json['checkout_url'])) {
         throw new Exception('Oura create payment failed (' . $code . ')');

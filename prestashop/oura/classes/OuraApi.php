@@ -59,7 +59,9 @@ class OuraApi
         $raw = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $err = curl_error($ch);
-        curl_close($ch);
+        if (PHP_VERSION_ID < 80000) {
+            curl_close($ch); // a no-op since PHP 8, deprecated in 8.5
+        }
 
         if ($raw === false) {
             throw new Exception('Oura request failed: ' . $err);
