@@ -43,3 +43,10 @@ See [`FEASIBILITY.md`](./FEASIBILITY.md) for the full per-platform reality.
    (`Math.round(major * 100)`), and re-check the amount on confirmation.
 5. **Idempotent confirmation.** Webhook and browser-return can both fire; marking an order
    paid twice must be a no-op.
+
+## Licence
+
+MIT (see `LICENSE`), except the WooCommerce plugin, which is GPL-2.0-or-later as WordPress.org requires
+(see `woocommerce/ourapayment-for-woocommerce/LICENSE`).
+
+Report a security problem to security@ourapayment.com instead of opening a public issue.

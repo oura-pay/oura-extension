@@ -11,14 +11,18 @@ if (!defined('BOOTSTRAP')) {
 
 if ($mode == 'callback') {
     $q = $_GET;
-    $order_id = (int) (isset($q['order_id']) ? $q['order_id'] : 0);
-    $order_info = fn_get_order_info($order_id);
+    // Only signed fields choose the order: the payment ID was stored against the order it was
+    // created for. Anything else in the URL (an order ID) could be swapped by the buyer.
+    $payment_id = isset($q['payment_id']) && is_string($q['payment_id']) ? $q['payment_id'] : '';
+    $order_id = $payment_id === '' ? 0 : (int) db_get_field('SELECT order_id FROM ?:oura_payments WHERE payment_id = ?s', $payment_id);
+    $order_info = $order_id ? fn_get_order_info($order_id) : array();
 
     if (!empty($order_info)) {
         $params = fn_oura_get_params($order_info['payment_id']);
         if (fn_oura_verify_return($q, isset($params['webhook_secret']) ? $params['webhook_secret'] : '')) {
-            if ($q['status'] === 'succeeded' && !fn_oura_order_is_paid($order_info)) {
-                fn_finish_payment($order_id, array('order_status' => 'P', 'reason_text' => 'Oura payment ' . $q['payment_id']));
+            if ($q['status'] === 'succeeded' && !fn_oura_order_is_paid($order_info)
+                && fn_oura_amount_matches($order_info, $q['amount'])) {
+                fn_finish_payment($order_id, array('order_status' => 'P', 'reason_text' => 'Oura payment ' . $payment_id));
             }
         }
     }
@@ -39,7 +43,8 @@ if ($mode == 'webhook') {
         $order_info = fn_get_order_info($order_id);
         $params = fn_oura_get_params($order_info['payment_id']);
         if (fn_oura_verify_webhook($raw, $header, isset($params['webhook_secret']) ? $params['webhook_secret'] : '')) {
-            if ($type === 'payment.succeeded' && !fn_oura_order_is_paid($order_info)) {
+            if ($type === 'payment.succeeded' && !fn_oura_order_is_paid($order_info)
+                && fn_oura_amount_matches($order_info, isset($event['data']['amount']) ? $event['data']['amount'] : -1)) {
                 fn_finish_payment($order_id, array('order_status' => 'P', 'reason_text' => 'Oura payment ' . $payment_id));
             }
             header('HTTP/1.1 200 OK');

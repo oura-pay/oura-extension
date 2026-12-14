@@ -1,14 +1,14 @@
-# Oura Payments for WooCommerce
+# OuraPayment for WooCommerce
 
 A drop-in WooCommerce payment gateway. **Self-hosted — no approval gate**; it works the moment
 a merchant installs and configures it. Implements the [shared Oura contract](../INTEGRATION.md).
 
 ## Install
 
-1. Copy `oura-payments-for-woocommerce/` into `wp-content/plugins/`.
-2. **Plugins → Activate** "Oura Payments for WooCommerce".
-3. **WooCommerce → Settings → Payments → Oura → Manage**, then fill:
-   - **API base URL** — e.g. `https://api.oura.example`
+1. Copy `ourapayment-for-woocommerce/` into `wp-content/plugins/`.
+2. **Plugins → Activate** "OuraPayment for WooCommerce".
+3. **WooCommerce → Settings → Payments → OuraPayment → Manage**, then fill:
+   - **API base URL** — leave the default `https://api.ourapayment.com`
    - **Secret API key** — Oura secret key (test or live)
    - **Webhook secret** — Oura Dashboard → Webhooks
    - **Methods** — `esewa,khalti,fonepay`
@@ -43,3 +43,11 @@ The webhook is authoritative; the browser return is the UX path. `finalize_order
 - One Oura payment intent per order (stable idempotency key). After the 30-min intent expiry,
   the buyer should start a fresh order — standard WooCommerce retry behavior.
 - HPOS (custom order tables) compatible.
+
+## Store listing (WordPress.org)
+
+`ourapayment-for-woocommerce/readme.txt` is the listing. Checked on 13 Dec 2026 in WordPress 7.2 with
+WooCommerce 11.3.2 (block Checkout): order → payment page, signed webhook → paid, a reused return link
+for another order → refused, wrong amount → on hold, retry after the cart changes → new payment.
+Plugin Check: no errors (two "slow meta query" warnings for the order lookup by payment ID).
+Tests without WordPress: `php woocommerce/tests/return-and-webhook.test.php`.

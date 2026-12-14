@@ -5,8 +5,8 @@
             <oura>
                 <active>0</active>
                 <model>Oura\Payments\Model\Oura</model>
-                <title>Oura</title>
-                <api_base/>
+                <title>eSewa, Khalti or Fonepay</title>
+                <api_base>https://api.ourapayment.com</api_base>
                 <secret_key/>
                 <webhook_secret/>
                 <methods>esewa,khalti,fonepay</methods>

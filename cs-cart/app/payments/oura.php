@@ -15,7 +15,7 @@ if (!defined('BOOTSTRAP')) {
 $params = $processor_data['processor_params'];
 $methods = array_filter(array_map('trim', explode(',', !empty($params['methods']) ? $params['methods'] : 'esewa,khalti,fonepay')));
 
-$return_url = fn_url('oura.callback?order_id=' . $order_info['order_id'], 'C', 'https');
+$return_url = fn_url('oura.callback', 'C', 'https');
 
 try {
     $payment = fn_oura_create_payment($params, array(

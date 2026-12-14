@@ -15,7 +15,7 @@
         <form action="{{ action }}" method="post" enctype="multipart/form-data" class="form-horizontal">
           <div class="form-group">
             <label class="col-sm-2 control-label">{{ entry_api_base }}</label>
-            <div class="col-sm-10"><input type="text" name="payment_oura_api_base" value="{{ payment_oura_api_base }}" placeholder="https://api.oura.example" class="form-control"/></div>
+            <div class="col-sm-10"><input type="text" name="payment_oura_api_base" value="{{ payment_oura_api_base ?: 'https://api.ourapayment.com' }}" placeholder="https://api.ourapayment.com" class="form-control"/></div>
           </div>
           <div class="form-group">
             <label class="col-sm-2 control-label">{{ entry_secret_key }}</label>

@@ -16,7 +16,7 @@ class Oura extends PaymentModule
         $this->name = 'oura';
         $this->tab = 'payments_gateways';
         $this->version = '0.1.0';
-        $this->author = 'Oura';
+        $this->author = 'OuraPayment';
         $this->need_instance = 0;
         $this->ps_versions_compliancy = array('min' => '1.7', 'max' => _PS_VERSION_);
         $this->bootstrap = true;
@@ -25,13 +25,14 @@ class Oura extends PaymentModule
 
         parent::__construct();
 
-        $this->displayName = $this->l('Oura');
-        $this->description = $this->l('Accept eSewa, Khalti, Fonepay, connectIPS, mobile banking and cards via Oura.');
+        $this->displayName = $this->l('OuraPayment');
+        $this->description = $this->l('Accept eSewa, Khalti and Fonepay, plus connectIPS, mobile banking and cards through Khalti.');
     }
 
     public function install()
     {
         return parent::install()
+            && Configuration::updateValue('OURA_API_BASE', 'https://api.ourapayment.com')
             && $this->registerHook('paymentOptions')
             && $this->registerHook('paymentReturn')
             && $this->installDb();
@@ -93,7 +94,7 @@ class Oura extends PaymentModule
             'form' => array(
                 'legend' => array('title' => $this->l('Oura settings')),
                 'input' => array(
-                    array('type' => 'text', 'label' => $this->l('API base URL'), 'name' => 'OURA_API_BASE', 'desc' => 'e.g. https://api.oura.example'),
+                    array('type' => 'text', 'label' => $this->l('API base URL'), 'name' => 'OURA_API_BASE', 'desc' => $this->l('Leave the default unless OuraPayment support asks you to change it.')),
                     array('type' => 'password', 'label' => $this->l('Secret API key'), 'name' => 'OURA_SECRET_KEY'),
                     array('type' => 'password', 'label' => $this->l('Webhook secret'), 'name' => 'OURA_WEBHOOK_SECRET'),
                     array('type' => 'text', 'label' => $this->l('Methods (csv)'), 'name' => 'OURA_METHODS'),

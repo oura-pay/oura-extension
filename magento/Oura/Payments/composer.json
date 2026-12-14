@@ -1,0 +1,19 @@
+{
+    "name": "ourapayment/module-payments",
+    "description": "OuraPayment for Magento 2: take eSewa, Khalti and Fonepay payments.",
+    "type": "magento2-module",
+    "version": "0.1.0",
+    "license": "MIT",
+    "homepage": "https://docs.ourapayment.com/plugins/magento/",
+    "require": {
+        "php": ">=7.4",
+        "magento/framework": "*",
+        "magento/module-sales": "*",
+        "magento/module-checkout": "*",
+        "magento/module-payment": "*"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": { "Oura\\Payments\\": "" }
+    }
+}

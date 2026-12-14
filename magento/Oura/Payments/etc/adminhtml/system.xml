@@ -13,7 +13,7 @@
                 </field>
                 <field id="api_base" translate="label" type="text" sortOrder="30" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>API base URL</label>
-                    <comment>e.g. https://api.oura.example (no trailing slash, no /v1).</comment>
+                    <comment>Leave the default unless OuraPayment support asks you to change it.</comment>
                 </field>
                 <field id="secret_key" translate="label" type="obscure" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="0">
                     <label>Secret API key</label>

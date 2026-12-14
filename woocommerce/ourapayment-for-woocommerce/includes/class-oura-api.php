@@ -51,14 +51,42 @@ class Oura_API {
             'body' => wp_json_encode($body),
         ]);
 
+        $json = $this->decode($response, 201, 'create payment');
+        if (empty($json['checkout_url'])) {
+            throw new Exception('OuraPayment create payment failed: no checkout_url');
+        }
+        return $json;
+    }
+
+    /** Read a payment (status, amount). @throws Exception on any non-200 response. */
+    public function get_payment(string $payment_id): array {
+        $response = wp_remote_get($this->api_base . '/v1/payments/' . rawurlencode($payment_id), [
+            'timeout' => 30,
+            'headers' => ['Authorization' => 'Bearer ' . $this->secret_key],
+        ]);
+        return $this->decode($response, 200, 'read payment');
+    }
+
+    /** Cancel a payment that has not been paid yet. @throws Exception on any non-200 response. */
+    public function cancel_payment(string $payment_id): void {
+        $response = wp_remote_post($this->api_base . '/v1/payments/' . rawurlencode($payment_id) . '/cancel', [
+            'timeout' => 30,
+            'headers' => ['Authorization' => 'Bearer ' . $this->secret_key],
+        ]);
+        $this->decode($response, 200, 'cancel payment');
+    }
+
+    /** @param array|WP_Error $response */
+    private function decode($response, int $expected, string $what): array {
         if (is_wp_error($response)) {
-            throw new Exception($response->get_error_message());
+            throw new Exception(esc_html($response->get_error_message()));
         }
         $code = (int) wp_remote_retrieve_response_code($response);
         $json = json_decode(wp_remote_retrieve_body($response), true);
-        if ($code !== 201 || !is_array($json) || empty($json['checkout_url'])) {
-            $msg = is_array($json) && isset($json['message']) ? $json['message'] : 'Unexpected response';
-            throw new Exception('Oura create payment failed (' . $code . '): ' . $msg);
+        if ($code !== $expected || !is_array($json)) {
+            // Errors come as {"error": {"code", "message"}}.
+            $msg = is_array($json) && isset($json['error']['message']) ? $json['error']['message'] : 'Unexpected response';
+            throw new Exception(esc_html('OuraPayment ' . $what . ' failed (' . $code . '): ' . $msg));
         }
         return $json;
     }
@@ -68,21 +96,36 @@ class Oura_API {
         if ($header === '') {
             return false;
         }
-        $parts = [];
+        // While Oura rotates its signing secret the header carries one v1 per secret: any match is valid.
+        $t  = 0;
+        $v1 = [];
         foreach (explode(',', $header) as $kv) {
-            $pair          = array_pad(explode('=', $kv, 2), 2, '');
-            $parts[$pair[0]] = $pair[1];
+            $pair = array_pad(explode('=', trim($kv), 2), 2, '');
+            if ($pair[0] === 't') {
+                $t = (int) $pair[1];
+            } elseif ($pair[0] === 'v1') {
+                $v1[] = $pair[1];
+            }
         }
-        $t = isset($parts['t']) ? (int) $parts['t'] : 0;
         if ($t <= 0 || abs(time() - $t) > $tolerance) {
             return false;
         }
         $expected = hash_hmac('sha256', $t . '.' . $raw_body, $this->webhook_secret);
-        return hash_equals($expected, isset($parts['v1']) ? $parts['v1'] : '');
+        foreach ($v1 as $sig) {
+            if (hash_equals($expected, $sig)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Verify Oura's signed return-URL query params. */
     public function verify_return(array $q, int $tolerance = 600): bool {
+        foreach (['payment_id', 'status', 'amount', 'currency', 'method', 'reference', 'timestamp', 'signature'] as $k) {
+            if (isset($q[$k]) && !is_string($q[$k])) {
+                return false; // e.g. ?status[]=… — never a valid return
+            }
+        }
         $t = isset($q['timestamp']) ? (int) $q['timestamp'] : 0;
         if ($t <= 0 || abs(time() - $t) > $tolerance) {
             return false;
